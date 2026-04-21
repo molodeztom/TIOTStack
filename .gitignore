@@ -1,0 +1,17 @@
+# Runtime / persistent container data
+volumes/
+
+# Local backups
+backups/
+
+# Manual backup files
+*.bak-*
+
+# Generated diagnostics / exports
+compose-resolved-*.yml
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
