@@ -70,9 +70,25 @@ Mit `--storage` werden die gesicherten Proxmox-Volumes auf dem gewählten Ziel-S
 
 - `rootfs` und `mp0` sind vorhanden. `mp0` zeigt auf `/home/tom/IOTStack/volumes` mit `backup=1`.
 - `unprivileged: 1` und die Features `nesting=1`, `keyctl=1` sind vorhanden.
-- Die in `net0` angegebene Bridge existiert auf dem Ersatzhost und führt ins richtige Netz. Für die produktive Übernahme muss die bisherige LAN-Adresse `192.168.178.53` verfügbar sein. Der ursprüngliche CT muss offline sein.
+- Die in `net0` angegebene Bridge existiert auf dem Ersatzhost und führt ins richtige LAN. Der ursprüngliche Docker1 muss vor der produktiven Übernahme offline sein.
 
-**Bei einer Probe** eine freie Test-ID verwenden und den wiederhergestellten CT **vor dem ersten Start** an eine isolierte Bridge ohne Verbindung zum Heimnetz hängen. Das verhindert doppelte IPs, DNS-/DHCP-Antworten und das Auslösen produktiver Node-RED-Flows. Auch einen automatischen Start bei Host-Neustart für die Probe deaktivieren.
+### LAN-Adresse für den Ersatz von Docker1
+
+**Bevorzugt die bisherige IP `192.168.178.53` übernehmen.** Unter **CT 101 → Netzwerk → net0** prüfen, ob die IPv4-Adresse statisch oder per DHCP vergeben wird. Bei statischer Konfiguration Adresse, Präfix und Gateway mit dem LAN abgleichen. Bei DHCP eine vorhandene Zuordnung in der FRITZ!Box für die MAC-Adresse des Ersatz-CT prüfen. Mit derselben freien IP können die bekannten Verweise auf Docker1 bestehen bleiben.
+
+**Falls Docker1 eine neue IP erhält**, die neue statische Adresse oder DHCP-Zuordnung festlegen und die folgenden Stellen prüfen. Die Tabelle beruht auf der Grafana-Datenquelle und dem aktiven Node-RED-Projekt `HomeAutomationNodeRed` vom 28.12.2026.
+
+| Verwendung | Gespeichertes Ziel | Vorgehen bei neuer Docker1-IP |
+|---|---|---|
+| Grafana und Node-RED → InfluxDB | `influxdb:8086` | Den Docker-Dienstnamen beibehalten. Beide Dienste erreichen InfluxDB über das gemeinsame Docker-Netz. |
+| Node-RED → MQTT | `192.168.178.53:1883` | Im Node-RED-Editor den gemeinsamen MQTT-Broker-Konfigurationsknoten öffnen. Als Server `mosquitto` und Port `1883` eintragen, speichern und deployen. Alternativ die neue LAN-IP verwenden. Der eine Eintrag gilt für 57 MQTT-Eingangs- und 30 Ausgangs-Nodes. |
+| Home Connect → Node-RED | Rückrufadresse mit `192.168.178.53:1880` | In der Home-Connect-Konfiguration nur den Host der Callback-URL ersetzen. Schema, Port und Pfad beibehalten. Bei hinterlegter Redirect-URI in der Home-Connect-Anwendung dieselbe URL eintragen und die Anmeldung prüfen. |
+| Node-RED → Samsung-TV | `192.168.178.32` | Geräteadresse des Fernsehers im Flow „Spülmaschine“. Nur anpassen, wenn der Fernseher selbst eine neue Adresse erhält. |
+| PhoneBlock-Webhook | `192.168.178.143` | Adresse in der Funktion „Quelle prüfen / Rufnummer verwerfen“. Beim Wechsel der Docker1-IP beibehalten und den tatsächlichen Absender beim nächsten Webhook prüfen. |
+
+**Außerhalb von Docker1** alle Geräte prüfen, die den Host direkt ansprechen: MQTT-Sensoren mit fest eingetragenem Broker auf die neue LAN-IP und Port 1883 umstellen. Den internen Namen `mosquitto` nur im Docker-Netz verwenden. In der FRITZ!Box und auf Clients gegebenenfalls die verteilte bzw. fest eingetragene Pi-hole-DNS-Adresse ändern. Webhook-Absender, Grafana-Lesezeichen (Port 3000) und Node-RED-Zugriffe (Port 1880) ebenfalls prüfen. Wird ein Hostname wie `docker1.fritz.box` verwendet, seine Auflösung von einem LAN-Client aus kontrollieren. In den geprüften Node-RED-Flows wurde kein expliziter `fritz.box`-Verweis gefunden.
+
+Die CIFS-Adresse `192.168.178.61` gehört zum **Arbeitsrechner mit der Backup-Freigabe** und bleibt bei einem Austausch von Docker1 gültig, solange der Arbeitsrechner seine Adresse behält.
 
 ### 3. Produktiv starten und Funktion prüfen
 
@@ -89,13 +105,13 @@ Bei fehlendem Datenmount zuerst die Storage-Zuordnung korrigieren. Den Stack ers
 |---|---|
 | Grafana und InfluxDB | Grafana meldet `database: ok` und die zum Archiv passende Version. In **Room Measurements** oder **Heizung** sind historische Werte sichtbar. Nach Wiederanbindung der Sensoren erscheinen auch neue Messpunkte. |
 | Mosquitto und Node-RED | Broker und Node-RED laufen. Einen bekannten Sensor auslösen oder dessen nächstes reguläres Update abwarten und den Weg vom MQTT-Eingang bis zum Dashboard prüfen. |
-| Pi-hole | Von einem LAN-Client eine DNS-Abfrage gezielt an 192.168.178.53 senden, etwa `nslookup example.org 192.168.178.53`. |
+| Pi-hole | Von einem LAN-Client eine DNS-Abfrage an die gewählte Docker1-Adresse senden, bei Übernahme der bisherigen IP etwa `nslookup example.org 192.168.178.53`. |
 | Portainer und MQTT Explorer | Portainer zeigt die erwarteten Container. MQTT Explorer war zeitweise absichtlich gestoppt; seinen Zustand mit dem gewünschten Betrieb vergleichen. |
 
 Anschließend auf dem Ersatzhost die Backup-Jobs für CT 101 und beide gewünschten Ziele prüfen bzw. neu einrichten. Beim nächsten Lauf das Aufgabenprotokoll auf `including mount point mp0` und Abschlussstatus `OK` prüfen. Das neue Archiv auf dem Arbeitsrechner und nach dem Kopierlauf auf der externen Festplatte kontrollieren.
 
 ## Regelmäßige Kontrolle
 
-Die letzten erfolgreichen Zeitpunkte für CT-Archiv und externe Kopie festhalten. Nach größeren Änderungen den ersten neuen Sicherungsstand prüfen. Eine isolierte Wiederherstellungsprobe von der externen Platte überprüft zugleich die Kopierkette und den Start des Stacks. Die separate [Grafana-Rollback-Anleitung](Grafana-Rollback-10.2.2.md) betrifft nur die Rücksetzung dieses einzelnen Dienstes.
+Die letzten erfolgreichen Zeitpunkte für CT-Archiv und externe Kopie festhalten. Nach größeren Änderungen den ersten neuen Sicherungsstand prüfen. Eine separate Restore-Probe und ein zusätzlicher InfluxDB-Backupjob sind vorerst zurückgestellt. Die separate [Grafana-Rollback-Anleitung](Grafana-Rollback-10.2.2.md) betrifft nur die Rücksetzung dieses einzelnen Dienstes.
 
 [Proxmox-Handbuch zu LXC und Wiederherstellung](https://pve.proxmox.com/pve-docs/pct.1.html) · [Backup und Restore](https://pve.proxmox.com/pve-docs/chapter-vzdump.html)
