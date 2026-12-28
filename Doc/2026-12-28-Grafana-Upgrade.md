@@ -14,6 +14,12 @@ Vor der Migration wurde nur der Grafana-Dienst gestoppt. Seine produktiven Daten
 
 Nach dem Upgrade meldete `/api/health` Version 13.4.1 und Datenbankstatus `ok`. In der geprüften Datenbank waren vor und nach der Migration 14 Dashboards und eine InfluxDB-Datenquelle vorhanden. InfluxDB 1.8.10 antwortete aus dem produktiven Grafana-Container. Nach dem visuellen Vergleich auf Port 3000 wurden beide Testcontainer und ihre Testdaten entfernt. Port 3001 wurde freigegeben.
 
+### Textanzeige der produktiven Gauges
+
+Alle 36 Gauge-Panels in den sechs betroffenen Dashboards verwenden **Text mode → Value** und zeigen den Messwert ohne Seriennamen. 32 Panels wurden umgestellt. Vier Panels in **Room Measurements** verwendeten diese Einstellung bereits. Nach dem Speichern wurden alle sechs Dashboards erneut geöffnet und die Einstellung aller 36 Gauges geprüft.
+
+Die Sicherung der Dashboarddefinitionen vor der Umstellung liegt auf Docker1 unter `/home/tom/grafana-backups/gauge-dashboards-GaWeVs/dashboards.json`.
+
 ## Sicherung und Rückkehrpunkt auf Docker1
 
 | Bestandteil | Speicherort |
