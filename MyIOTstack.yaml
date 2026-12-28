@@ -14,7 +14,7 @@ services:
 
   grafana:
     container_name: grafana
-    image: grafana/grafana:13.4.1
+    image: grafana/grafana:12.4.18
     restart: unless-stopped
     user: "0"
     ports:
@@ -23,6 +23,7 @@ services:
       - TZ=Etc/UTC
       - GF_PATHS_DATA=/var/lib/grafana
       - GF_PATHS_LOGS=/var/log/grafana
+      - GF_FEATURE_TOGGLES_DISABLE=newGauge
     volumes:
       - ./volumes/grafana/data:/var/lib/grafana
       - ./volumes/grafana/log:/var/log/grafana

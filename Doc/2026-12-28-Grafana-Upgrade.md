@@ -1,6 +1,6 @@
 # Grafana-Upgrade und Pi-hole-Image im IOTStack
 
-Am 28. Dezember 2026 wurde Grafana auf Docker1 (Proxmox-CT 101) von 10.2.2 auf 13.4.1 aktualisiert. Der produktive Dienst läuft auf Port 3000. Die Compose-Datei `MyIOTstack.yaml` legt das Image jetzt mit `grafana/grafana:13.4.1` fest. [Grafana-Commit a2575eb](https://github.com/molodeztom/TIOTStack/commit/a2575ebba1e9225e6d95077204dddaf324e753b9)
+Am 28. Dezember 2026 wurde Grafana auf Docker1 (Proxmox-CT 101) von 10.2.2 auf 13.4.1 aktualisiert. Der produktive Dienst läuft auf Port 3000. Die Compose-Datei `MyIOTstack.yaml` legte das Image beim Upgrade mit `grafana/grafana:13.4.1` fest. [Grafana-Commit a2575eb](https://github.com/molodeztom/TIOTStack/commit/a2575ebba1e9225e6d95077204dddaf324e753b9)
 
 ## Test und Abnahme
 
@@ -14,9 +14,9 @@ Vor der Migration wurde nur der Grafana-Dienst gestoppt. Seine produktiven Daten
 
 Nach dem Upgrade meldete `/api/health` Version 13.4.1 und Datenbankstatus `ok`. In der geprüften Datenbank waren vor und nach der Migration 14 Dashboards und eine InfluxDB-Datenquelle vorhanden. InfluxDB 1.8.10 antwortete aus dem produktiven Grafana-Container. Nach dem visuellen Vergleich auf Port 3000 wurden beide Testcontainer und ihre Testdaten entfernt. Port 3001 wurde freigegeben.
 
-### Textanzeige der produktiven Gauges
+### Textanzeige der Gauges unter 13.4.1
 
-Alle 36 Gauge-Panels in den sechs betroffenen Dashboards verwenden **Text mode → Value** und zeigen den Messwert ohne Seriennamen. 32 Panels wurden umgestellt. Vier Panels in **Room Measurements** verwendeten diese Einstellung bereits. Nach dem Speichern wurden alle sechs Dashboards erneut geöffnet und die Einstellung aller 36 Gauges geprüft.
+Alle 36 Gauge-Panels in den sechs betroffenen Dashboards verwendeten **Text mode → Value** und zeigten den Messwert ohne Seriennamen. 32 Panels wurden umgestellt. Vier Panels in **Room Measurements** verwendeten diese Einstellung bereits. Nach dem Speichern wurden alle sechs Dashboards erneut geöffnet und die Einstellung aller 36 Gauges geprüft.
 
 Die Sicherung der Dashboarddefinitionen vor der Umstellung liegt auf Docker1 unter `/home/tom/grafana-backups/gauge-dashboards-GaWeVs/dashboards.json`.
 
@@ -30,6 +30,14 @@ Die Sicherung der Dashboarddefinitionen vor der Umstellung liegt auf Docker1 unt
 | Lokal aufbewahrtes Image | `grafana/grafana:local-prod-10.2.2` |
 
 Für eine Rückkehr auf 10.2.2 gehören das gesicherte Datenverzeichnis und das aufgezeichnete alte Image zusammen. Die ursprüngliche Compose-Datei enthält einen unversionierten Grafana-Image-Verweis. Für eine Wiederherstellung ist daher das lokale Rückkehr-Image anhand der gesicherten Image-ID zu wählen. Eine Wiederherstellung wurde nicht durchgeführt.
+
+## Produktivwechsel auf 12.4.18
+
+Bei den Raum- und Heizungswerten war die klassische Gauge leichter abzulesen: Die Zahl übernahm die Farbe des Bogens und stand weiter unten. In 13.4.1 blendete **Text mode → Value** den Seriennamen aus, die Zahl blieb jedoch hell und saß höher. Deshalb läuft auf Port 3000 jetzt **Grafana 12.4.18**. Die Compose-Datei setzt `grafana/grafana:12.4.18` und deaktiviert das neue Design mit `GF_FEATURE_TOGGLES_DISABLE=newGauge`. Die klassische Darstellung wurde auf der produktiven Instanz visuell bestätigt.
+
+Ausgangspunkt war eine eigene Kopie der Grafana-Sicherung von 10.2.2. Damit entfiel die unter 13.4.1 vorgenommene Sammeländerung auf **Value**. Nach der Umstellung waren 14 Dashboards und die InfluxDB-Datenquelle vorhanden. InfluxDB 1.8.10 und Node-RED liefen durchgehend weiter.
+
+**Sicherung von 13.4.1 auf Docker1:** `/home/tom/grafana-backups/pre-12.4.18-20261228-180805/grafana-13.4.1.tar.gz` enthält die Grafana-Daten und Logs unmittelbar vor der Umschaltung. Im selben Verzeichnis liegen die damalige Compose-Datei (`compose-before.yaml`), die Image-ID (`image-id`) und der Dashboardexport (`dashboards-13.json`).
 
 ## Pi-hole
 
